@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ExamGuard</string>
+    <string name="notif_title">ExamGuard scanning active</string>
+    <string name="notif_body">Monitoring nearby Bluetooth devices</string>
+</resources>

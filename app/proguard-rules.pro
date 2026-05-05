@@ -1,0 +1,2 @@
+-keep class com.examguard.app.domain.model.** { *; }
+-keep class com.examguard.app.data.model.** { *; }

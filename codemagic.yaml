@@ -1,0 +1,86 @@
+# ExamGuard — Codemagic CI/CD
+#
+# Strategy for the Gradle wrapper:
+# The wrapper JAR shipped with this repo is a fallback. Codemagic regenerates
+# a fresh, version-matched wrapper before the build so the project always
+# builds with the Gradle version declared in gradle-wrapper.properties (8.9),
+# regardless of what was committed.
+
+workflows:
+
+  examguard-debug:
+    name: ExamGuard — Debug APK
+    max_build_duration: 45
+    environment:
+      java: 17
+      vars:
+        PACKAGE_NAME: "com.examguard.app"
+        GRADLE_VERSION: "8.9"
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.android/build-cache
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+
+      - name: Install Gradle $GRADLE_VERSION and regenerate wrapper
+        script: |
+          set -e
+          cd /tmp
+          echo "Downloading Gradle $GRADLE_VERSION..."
+          curl -fsSL -o "gradle-$GRADLE_VERSION-bin.zip" \
+            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip"
+          unzip -q "gradle-$GRADLE_VERSION-bin.zip"
+          export PATH="/tmp/gradle-$GRADLE_VERSION/bin:$PATH"
+          gradle --version
+
+          echo "Regenerating project wrapper..."
+          cd "$CM_BUILD_DIR"
+          gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+          chmod +x ./gradlew
+
+      - name: Build Debug APK
+        script: |
+          cd "$CM_BUILD_DIR"
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+    artifacts:
+      - app/build/outputs/**/*.apk
+      - app/build/outputs/**/mapping.txt
+      - app/build/reports
+
+  examguard-release:
+    name: ExamGuard — Release APK (unsigned)
+    max_build_duration: 45
+    environment:
+      java: 17
+      vars:
+        GRADLE_VERSION: "8.9"
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+    scripts:
+      - name: Set up local.properties
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+
+      - name: Install Gradle $GRADLE_VERSION and regenerate wrapper
+        script: |
+          set -e
+          cd /tmp
+          curl -fsSL -o "gradle-$GRADLE_VERSION-bin.zip" \
+            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip"
+          unzip -q "gradle-$GRADLE_VERSION-bin.zip"
+          export PATH="/tmp/gradle-$GRADLE_VERSION/bin:$PATH"
+          cd "$CM_BUILD_DIR"
+          gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+          chmod +x ./gradlew
+
+      - name: Build Release APK
+        script: ./gradlew :app:assembleRelease --stacktrace --no-daemon
+
+    artifacts:
+      - app/build/outputs/**/*.apk
